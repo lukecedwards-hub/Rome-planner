@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roma: a family trip planner</title>
+<meta name="description" content="A free planner for a family trip to Rome: trattorias, maritozzi, transport, tickets and your own day-by-day plan.">
+<meta name="theme-color" content="#8f3f22">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Roma">
+<style>
+/* Change these colours to restyle the whole app */
+:root{color-scheme:light;--main:#b5532f;--dark:#8f3f22;--gold:#d9a441;--cream:#fbf5ec;--stone:#efe6d8;--ink:#2b2420;--muted:#6b5e56;--olive:#56622f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,sans-serif;background:var(--cream);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:linear-gradient(160deg,var(--main),var(--dark));color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 20px}
+h1,h2,h3{font-family:Georgia,serif;margin:0}
+h1{font-size:30px}h2{font-size:21px;color:var(--dark);margin:24px 4px 10px}h3{font-size:18px}
+header p{margin:4px 0 0}
+nav{position:sticky;top:0;z-index:5;display:flex;overflow-x:auto;scrollbar-width:none;background:var(--cream);border-bottom:1px solid var(--stone)}
+nav button{flex:1 0 auto;padding:15px 12px;border:0;border-bottom:3px solid transparent;background:none;font:600 14px system-ui,sans-serif;color:var(--muted);cursor:pointer}
+nav button[aria-selected=true]{color:var(--main);border-color:var(--main)}
+main{max-width:640px;margin:auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #3c281414}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{display:flex;gap:10px;margin-top:10px}.row b{flex:0 0 76px;color:var(--olive)}.row span{min-width:0;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--stone);color:var(--ink);font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.go{background:var(--main);color:#fff}
+label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:12px}
+input:not([type=checkbox]),textarea,select{width:100%;min-width:0;min-height:44px;font:16px system-ui,sans-serif;padding:9px;border:1px solid #d0c2ae;border-radius:9px;background:#fffdf9;color:var(--ink)}
+.edit{display:flex;gap:6px;margin-top:8px}.edit input:first-child{flex:0 0 88px;width:88px}
+.x{flex:0 0 44px;min-height:44px;border:0;border-radius:9px;background:var(--stone);color:var(--muted);font-size:20px;cursor:pointer}
+details{background:#fff;border-radius:14px;margin-bottom:10px;box-shadow:0 1px 3px #3c281414}
+summary{padding:14px 16px;cursor:pointer;font-weight:600}summary small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+details>div{padding:0 16px 16px}details p{margin:0 0 8px}
+.wx{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding:3px}
+.wx div{flex:0 0 76px;text-align:center;background:var(--cream);border-radius:12px;padding:10px 4px;font-size:14px}
+.wx .trip{outline:2px solid var(--main)}.wx i{display:block;font-style:normal;font-size:26px}
+.check{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:8px}
+.check label{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-size:16px;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--olive)}.done{text-decoration:line-through;color:var(--muted)}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1 id="title">Roma</h1><p id="sub"></p></header>
+<nav role="tablist" aria-label="Sections">
+<button role="tab" data-tab="plan">Plan</button><button role="tab" data-tab="eat">Eat</button><button role="tab" data-tab="around">Getting around</button><button role="tab" data-tab="book">Book</button><button role="tab" data-tab="list">Checklist</button>
+</nav>
+<main>
+<section id="plan"></section>
+<section id="eat" hidden></section>
+
+<section id="around" hidden>
+<h2>From Fiumicino airport</h2>
+<div class="card"><h3>🚕 Taxi</h3>
+<div class="row"><b>Cost</b><span>€55 fixed per car to anywhere inside the Aurelian Walls, supplements included</span></div>
+<div class="row"><b>Time</b><span>About 45–55 min</span></div>
+<div class="row"><b>How</b><span>Use the official white taxi rank and look for "Roma Capitale" on the door. Ignore offers inside the terminal.</span></div></div>
+<div class="card"><h3>🚆 Leonardo Express</h3>
+<div class="row"><b>Route</b><span>Non-stop to Roma Termini in 32 min</span></div>
+<div class="row"><b>Cost</b><span>€14 per adult. City metro and bus tickets aren't valid.</span></div>
+<div class="btns"><a class="btn" href="https://www.trenitalia.com/en/services/leonardo-express.html" target="_blank" rel="noopener">Train times</a></div></div>
+<h2>Route guides from Termini</h2>
+<div class="card"><h3>⛪ To the Vatican</h3>
+<div class="row"><b>Metro</b><span>Line A towards Battistini, 6 stops to Ottaviano</span></div>
+<div class="row"><b>Museums</b><span>About a 7 min walk to the entrance on Viale Vaticano</span></div>
+<div class="row"><b>St Peter's</b><span>About a 5–10 min walk to the square</span></div>
+<p class="small">The museum entrance and St Peter's Square are on different sides of the Vatican, so tell a taxi driver which one you want.</p></div>
+<div class="card"><h3>🏛️ To the Colosseum</h3>
+<div class="row"><b>Metro</b><span>Line B towards Laurentina, 2 stops to Colosseo</span></div>
+<div class="row"><b>Arrive</b><span>The Colosseum is right across the road, with the Forum and Palatine beside it</span></div></div>
+<h2>City tickets</h2>
+<div class="card">
+<div class="row"><b>Tap &amp; Go</b><span>Tap a contactless card or phone, capped at €8.50 a day. Each person needs their own.</span></div>
+<div class="row"><b>Single</b><span>€1.50 for 100 min: unlimited buses plus one metro ride</span></div>
+<div class="row"><b>Kids</b><span>Under-10s travel free with a paying adult</span></div>
+<div class="btns"><a class="btn" href="https://www.atac.roma.it/en" target="_blank" rel="noopener">ATAC transport</a></div></div>
+<p class="small">Prices checked November 2026. Check again before you travel.</p>
+</section>
+
+<section id="book" hidden>
+<h2>Book ahead</h2>
+<div class="card"><h3>🏛️ Colosseum, Forum &amp; Palatine</h3>
+<div class="row"><b>When</b><span>Tickets go on sale 30 days ahead. Arena and underground slots go fastest.</span></div>
+<div class="row"><b>Cost</b><span>Adults about €18–20. Under-18s are free but still need a timed ticket.</span></div>
+<div class="row"><b>Allow</b><span>2–3 hours</span></div>
+<div class="btns"><a class="btn go" href="https://ticketing.colosseo.it/en" target="_blank" rel="noopener">Official tickets</a></div></div>
+<div class="card"><h3>🎨 Vatican Museums &amp; Sistine Chapel</h3>
+<div class="row"><b>When</b><span>Closed most Sundays. Entry is timed, so don't be late.</span></div>
+<div class="row"><b>Cost</b><span>Online: adults €25, ages 7–18 €15, under-7s free</span></div>
+<div class="row"><b>Allow</b><span>3 hours or more</span></div>
+<div class="btns"><a class="btn go" href="https://tickets.museivaticani.va" target="_blank" rel="noopener">Official tickets</a></div></div>
+<h2>Easier days</h2>
+<div class="card"><h3>⛪ St Peter's Basilica</h3>
+<div class="row"><b>Entry</b><span>Free, no ticket. The queue is for security, so go early.</span></div>
+<div class="row"><b>Dress</b><span>Shoulders and knees covered, children included</span></div></div>
+<div class="card"><h3>🦒 Bioparco (Rome Zoo)</h3>
+<div class="row"><b>What</b><span>Inside Villa Borghese, near playgrounds and the lake</span></div>
+<div class="row"><b>Allow</b><span>2–3 hours</span></div>
+<div class="btns"><a class="btn" href="https://ecommerce.bioparco.it/it/shop/biglietti" target="_blank" rel="noopener">Tickets</a></div></div>
+<p class="small">Prices checked November 2026. Look-alike ticket sites charge more, so use the official links.</p>
+</section>
+<section id="list" hidden></section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+/* ===== 1. CONTENT: edit this list to change the restaurants ===== */
+const EAT = [
+ ["Trevi & Barberini", [
+  {n:"Colline Emiliane", s:"Emilian", d:"Small and family-run. Fresh pasta such as tagliatelle al ragù and tortellini. Reservations essential.", p:"+39 06 481 7538"},
+  {n:"Sora Lucia", s:"Roman", d:"Casual and kid-friendly. Ravioli, gnocchi, lasagne, meatballs.", p:"+39 06 679 4078"},
+  {n:"Piccolo Arancio", s:"Roman", d:"On a quiet lane near the Trevi Fountain. Fried courgette flowers and homemade panna cotta.", p:"+39 06 678 6139", u:"https://www.piccoloarancio.it"},
+  {n:"Hostaria Romana", s:"Roman", d:"Full of Romans, especially at lunch. Book, or arrive as it opens.", p:"+39 06 474 5284", u:"http://www.hostariaromana.it"}]],
+ ["Pantheon & centro storico", [
+  {n:"Armando al Pantheon", s:"Roman classic", d:"Run by the same family since 1961, a few steps from the Pantheon. Book about a month ahead.", p:"+39 06 6880 3034", u:"https://www.armandoalpantheon.it"},
+  {n:"Il Barroccio", s:"Historic osteria", d:"Good for carbonara and cacio e pepe."},
+  {n:"Sant'Eustachio Il Caffè", s:"Coffee bar", d:"Roasting its own coffee since 1938. The gran caffè comes sweetened; ask for 'amaro' without sugar."}]],
+ ["Worth a taxi", [
+  {n:"Flavio al Velavevodetto", s:"Roman · Testaccio", d:"Lively osteria built into a hill of ancient broken pots. Classic pastas, lamb chops, tiramisu.", p:"+39 06 574 4194", u:"https://www.ristorantevelavevodetto.it/en/restaurants/roma-testaccio/"},
+  {n:"Trattoria Monti", s:"Marche · Esquilino", d:"Small and very popular. Try the egg-yolk tortello.", p:"+39 06 446 6573"},
+  {n:"Da Enzo al 29", s:"Roman · Trastevere", d:"No bookings. Queue before opening, or go for an early lunch with children."}]],
+ ["Maritozzi (cream buns)", [
+  {n:"Pasticceria Regoli", s:"The classic · Esquilino", d:"Family bakery since 1916. Go early, as they often sell out by late morning.", p:"+39 06 487 2812"},
+  {n:"Roscioli Caffè", s:"Near Campo de' Fiori", d:"Smart café with excellent maritozzi. Cheaper standing at the bar."},
+  {n:"Il Maritozzaro", s:"Trastevere", d:"No-frills and open very late. Good after dinner."}]]
+];
+const START_LIST = ["Check everyone's passport","Book Colosseum tickets","Book Vatican Museums tickets","Reserve restaurants","Pack plug adaptors","Comfortable shoes for cobbles"];
+const PLACE = {lat:41.9, lon:12.5, zone:"Europe/Rome"}; // weather location
+
+/* ===== 2. SAVING: everything stays on this device ===== */
+const KEY = "roma-planner-v1", $ = id => document.getElementById(id);
+let data = {name:"", from:"", to:"", days:{}, list:START_LIST.map(t=>({t,done:false}))};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days && Array.isArray(s.list)) data = s; } catch {}
+function save(msg){
+  try { localStorage.setItem(KEY, JSON.stringify(data)); if (msg) toast(msg); }
+  catch { toast("Couldn't save on this device"); }
+}
+function toast(t){ $("toast").textContent=t; $("toast").classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>$("toast").classList.remove("on"),2000); }
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>"&#"+c.charCodeAt(0)+";");
+
+/* ===== 3. DATES ===== */
+const pretty = iso => new Date(iso+"T12:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+function dates(){
+  if (!data.from || !data.to) return [];
+  const out=[], d=new Date(data.from+"T12:00Z"), end=new Date(data.to+"T12:00Z");
+  while (d<=end && out.length<21){ out.push(d.toISOString().slice(0,10)); d.setUTCDate(d.getUTCDate()+1); }
+  return out;
+}
+const day = iso => data.days[iso] || {slots:[],note:""};
+
+/* ===== 4. SCREENS ===== */
+let editing=null, setup=false, wx=null, wxState="loading";
+function drawHeader(){
+  const d=dates();
+  $("title").textContent = data.name || "Roma";
+  $("sub").textContent = d.length ? pretty(d[0])+" to "+pretty(d[d.length-1]) : "A family trip planner";
+}
+function drawPlan(){
+  const d=dates();
+  let h="";
+  if (!d.length || setup) h += `<h2>${d.length?"Change your trip":"Start your trip"}</h2><form class="card" id="setup">
+    <label for="f-name">Trip name</label><input id="f-name" maxlength="40" placeholder="e.g. Rome with the kids" value="${esc(data.name)}">
+    <label for="f-from">Arrive</label><input id="f-from" type="date" required value="${esc(data.from)}">
+    <label for="f-to">Leave</label><input id="f-to" type="date" required value="${esc(data.to)}">
+    <div class="btns"><button class="btn go">Save trip</button>${d.length?'<button type="button" class="btn" data-a="cancel-setup">Cancel</button>':""}</div>
+    <p class="small">Your plan is saved only on this device. If you want this on your Home Screen, add it there first and plan inside the app.</p></form>`;
+  h += `<h2>Weather</h2><div class="card" id="wx"></div>`;
+  if (d.length) h += `<h2>Your days</h2>` + d.map(iso=>{
+    const x=day(iso);
+    if (editing && editing.iso===iso) return `<div class="card" data-day="${iso}"><h3>${pretty(iso)}</h3>
+      ${editing.slots.map((s,i)=>`<div class="edit"><input data-i="${i}" data-k="0" aria-label="Time" placeholder="Time" value="${esc(s[0])}"><input data-i="${i}" data-k="1" aria-label="What" placeholder="What" value="${esc(s[1])}"><button class="x" data-a="rm" data-i="${i}" aria-label="Remove stop">×</button></div>`).join("")}
+      <div class="btns"><button class="btn" data-a="add">+ Add a stop</button></div>
+      <label for="note">Notes</label><textarea id="note" rows="2">${esc(editing.note)}</textarea>
+      <div class="btns"><button class="btn go" data-a="save">Save</button><button class="btn" data-a="cancel">Cancel</button></div></div>`;
+    return `<div class="card" data-day="${iso}"><div class="head"><h3>${pretty(iso)}</h3><button class="btn" data-a="edit" aria-label="Edit ${pretty(iso)}">Edit</button></div>
+      ${x.slots.map(s=>`<div class="row"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("") || '<p class="small">Nothing planned yet.</p>'}
+      ${x.note?`<p class="small">${esc(x.note)}</p>`:""}</div>`;
+  }).join("") + (setup?"":`<button class="btn" data-a="setup">Change name or dates</button>`);
+  $("plan").innerHTML=h; drawWx();
+}
+function readEdit(){
+  document.querySelectorAll("[data-day] input[data-i]").forEach(e=>editing.slots[e.dataset.i][e.dataset.k]=e.value);
+  editing.note=$("note").value;
+}
+$("plan").addEventListener("submit",e=>{
+  e.preventDefault();
+  const from=$("f-from").value, to=$("f-to").value;
+  if (to<from) return toast("Leave date is before you arrive");
+  if ((new Date(to)-new Date(from))/864e5>20) return toast("Trips can be up to 21 days");
+  data.name=$("f-name").value.trim(); data.from=from; data.to=to; setup=false; editing=null;
+  save("Trip saved"); drawAll();
+});
+$("plan").addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]"); if(!b) return;
+  const a=b.dataset.a, card=b.closest("[data-day]");
+  if (editing && (a==="setup"||a==="edit")) return toast("Save or cancel your edit first");
+  if (a==="setup"){ setup=true; drawPlan(); scrollTo(0,0); return; }
+  if (a==="cancel-setup") setup=false;
+  if (a==="edit"){ const x=day(card.dataset.day); editing={iso:card.dataset.day,note:x.note,slots:x.slots.map(s=>[...s])}; if(!editing.slots.length) editing.slots.push(["",""]); }
+  if (a==="add"){ readEdit(); editing.slots.push(["",""]); }
+  if (a==="rm"){ readEdit(); editing.slots.splice(+b.dataset.i,1); }
+  if (a==="cancel") editing=null;
+  if (a==="save"){ readEdit(); data.days[editing.iso]={slots:editing.slots.map(s=>s.map(v=>v.trim())).filter(s=>s[0]||s[1]),note:editing.note.trim()}; editing=null; save("Day saved"); }
+  drawPlan(); drawEat();
+});
+
+function drawEat(){
+  const d=dates(), open=new Set([...document.querySelectorAll("#eat details[open]")].map(x=>x.dataset.n));
+  $("eat").innerHTML = EAT.map(([area,items])=>`<h2>${esc(area)}</h2>`+items.map(r=>`<details data-n="${esc(r.n)}" ${open.has(r.n)?"open":""}><summary>${esc(r.n)}<small>${esc(r.s)}</small></summary><div><p>${esc(r.d)}</p>
+    <div class="btns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.n+", Roma")}">Map</a>${r.u?`<a class="btn" target="_blank" rel="noopener" href="${esc(r.u)}">Website</a>`:""}${r.p?`<a class="btn" href="tel:${r.p.replace(/\s/g,"")}">Call</a>`:""}</div>
+    ${d.length?`<label>Add to a day<select data-r="${esc(r.n)}"><option value="">Choose a day</option>${d.map(i=>`<option value="${i}">${pretty(i)}</option>`).join("")}</select></label>`:""}</div></details>`).join("")).join("")
+    + '<p class="small">Call ahead to confirm opening hours.</p>';
+}
+$("eat").addEventListener("change",e=>{
+  const iso=e.target.value, n=e.target.dataset.r; if(!iso||!n) return;
+  if (editing){ e.target.value=""; return toast("Finish editing your day first"); }
+  const x=day(iso); data.days[iso]={note:x.note,slots:[...x.slots,["Eat",n]]};
+  e.target.value=""; save("Added to "+pretty(iso)); drawPlan();
+});
+
+function drawList(){
+  $("list").innerHTML=`<h2>Before you go</h2><p class="small" style="margin:0 4px 12px">${data.list.filter(x=>x.done).length} of ${data.list.length} done</p>`
+  +data.list.map((x,i)=>`<div class="check"><label><input type="checkbox" data-i="${i}" ${x.done?"checked":""}><span class="${x.done?"done":""}">${esc(x.t)}</span></label><button class="x" data-i="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join("")
+  +`<form class="edit"><input id="new" style="flex:1;width:auto" aria-label="New item" placeholder="Add something"><button class="btn go">Add</button></form>`;
+}
+$("list").addEventListener("change",e=>{ if(e.target.type==="checkbox"){ data.list[e.target.dataset.i].done=e.target.checked; save(); drawList(); }});
+$("list").addEventListener("click",e=>{ const b=e.target.closest(".x"); if(b){ data.list.splice(+b.dataset.i,1); save(); drawList(); }});
+$("list").addEventListener("submit",e=>{ e.preventDefault(); const t=$("new").value.trim(); if(t){ data.list.push({t,done:false}); save(); drawList(); $("new").focus(); }});
+
+/* ===== 5. WEATHER: free forecast from Open-Meteo ===== */
+const icon = c => c===0?"☀️":c<3?"⛅":c===3?"☁️":c<50?"🌫️":(c>=71&&c<=77)||c===85||c===86?"🌨️":c>=95?"⛈️":"🌧️";
+function drawWx(){
+  const el=$("wx"); if(!el) return;
+  const trip=new Set(dates());
+  el.innerHTML = wx ? `<h3>Rome, next 10 days</h3><div class="wx" tabindex="0" aria-label="Daily forecast">${wx.time.map((t,i)=>`<div class="${trip.has(t)?"trip":""}">${pretty(t).replace(/ \w+$/,"")}<i>${icon(wx.weather_code[i])}</i><b>${Math.round(wx.temperature_2m_max[i])}°</b> ${Math.round(wx.temperature_2m_min[i])}°<br>💧${wx.precipitation_probability_max[i]??"–"}%</div>`).join("")}</div><p class="small">Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>`
+   : `<p class="small" style="margin:0">${wxState==="loading"?"Loading the forecast…":"The forecast isn't available right now. Everything else still works."}</p>`;
+}
+async function loadWx(){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${encodeURIComponent(PLACE.zone)}&forecast_days=10`);
+    if(!r.ok) throw 0; wx=(await r.json()).daily;
+  }catch{ wxState="error"; }
+  drawWx();
+}
+
+/* ===== 6. TABS AND START-UP ===== */
+const tabs=[...document.querySelectorAll("nav button")];
+function show(name){
+  if(!tabs.some(t=>t.dataset.tab===name)) name="plan";
+  tabs.forEach(t=>{ const on=t.dataset.tab===name; t.setAttribute("aria-selected",on); $(t.dataset.tab).hidden=!on; if(on) t.parentNode.scrollLeft=t.offsetLeft-60; });
+}
+tabs.forEach(t=>t.addEventListener("click",()=>{ show(t.dataset.tab); history.replaceState(null,"","#"+t.dataset.tab); scrollTo(0,0); }));
+function drawAll(){ drawHeader(); drawPlan(); drawEat(); drawList(); }
+drawAll(); show(location.hash.slice(1)); loadWx();
+if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
